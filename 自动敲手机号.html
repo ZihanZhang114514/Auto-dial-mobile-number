@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手机离线复制</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+        }
+
+        #content {
+            background: #f5f5f5;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        #copyBtn {
+            padding: 12px 25px;
+            font-size: 16px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+
+        .tip {
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <h3>需要复制的内容：</h3>
+    <div id="content">19850272316</div>
+    <button id="copyBtn">📋 一键复制</button>
+    <!-- 用于降级方案的隐藏文本区域 -->
+    <textarea id="tempTextArea" style="position: absolute; left: -9999px;"></textarea>
+    <p class="tip" id="manualTip">如果上方未弹出系统复制菜单，请<strong>长按</strong>上方灰色区域手动选择文本复制。</p>
+
+    <script>
+        document.getElementById('copyBtn').addEventListener('click', async function () {
+            const textToCopy = document.getElementById('content').textContent;
+            const tempTextArea = document.getElementById('tempTextArea');
+            const manualTip = document.getElementById('manualTip');
+
+            // 第一步：优先尝试使用现代的 Clipboard API (在手机上很可能失败)
+            try {
+                // 此API在file://协议下通常被阻止
+                await navigator.clipboard.writeText(textToCopy);
+                alert('✅ 复制成功！');
+                return; // 成功则直接返回
+            } catch (err) {
+                console.log('现代API失败，降级方案...');
+            }
+
+            // 第二步：降级使用 execCommand 兼容方案
+            try {
+                tempTextArea.value = textToCopy; // 将文本放入textarea
+                tempTextArea.select(); // 选中文本
+                tempTextArea.setSelectionRange(0, 99999); // 针对移动设备加强选中
+
+                // 关键：执行复制命令
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    // 在iOS等设备中，execCommand可能不会弹出提示，直接认为成功更友好
+                    alert('✅ 内容已准备好，请在弹出的菜单中选择“复制”。');
+                } else {
+                    throw new Error('execCommand执行返回失败');
+                }
+            } catch (err) {
+                console.error('降级方案也失败:', err);
+                // 第三步：终极引导方案
+                // 1. 将内容高亮选中，为用户提供便利
+                const range = document.createRange();
+                range.selectNodeContents(document.getElementById('content'));
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                // 2. 显示明确的手动操作提示
+                manualTip.style.display = 'block';
+                alert('⚠️ 自动复制失败，文本已为您自动选中。\n请在上方灰色区域<strong>长按</strong>，然后选择“复制”。');
+            }
+        });
+    </script>
+</body>
+
+</html>
